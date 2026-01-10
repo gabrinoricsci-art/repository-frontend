@@ -9,15 +9,20 @@ export default defineConfig({
     tailwindcss(),
   ],
   server: {
-    host: '0.0.0.0',
+    host: '0.0.0.0', // Allows access from your local network
     port: 5173,
     proxy: {
-      // Updated to point to your live Render backend
+      // This only works during 'npm run dev' (Local development)
       '/api': {
-        target: 'https://repository-9v5a.onrender.com',
+        target: 'https://fit-track-1pd0.onrender.com',
         changeOrigin: true,
-        secure: false,
+        secure: true, // Set to true since Render uses HTTPS
       },
     },
   },
+  // Adding build options to ensure Vercel handles the folder structure correctly
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+  }
 })

@@ -123,12 +123,15 @@ export default function Register() {
       }
     }
 
-    // Require three security questions and answers
-    if (
-      !formData.securityQuestions.every((q) => q && q.trim()) ||
-      !formData.securityAnswers.every((a) => a && a.trim())
-    ) {
-      setErrorMessage("Please select and answer all three security questions");
+    // Validation: Require three UNIQUE security questions and answers
+    const uniqueQuestions = new Set(formData.securityQuestions.filter(q => q !== ""));
+    if (uniqueQuestions.size < 3) {
+        setErrorMessage("Please select three different security questions");
+        return;
+    }
+
+    if (!formData.securityAnswers.every((a) => a && a.trim())) {
+      setErrorMessage("Please answer all three security questions");
       return;
     }
 
@@ -136,17 +139,23 @@ export default function Register() {
     setLoading(true);
 
     try {
+      // Map security data to match the Backend Schema: [ {question: string, answer: string} ]
+      const securityMapped = formData.securityQuestions.map((q, i) => ({
+        question: q,
+        answer: formData.securityAnswers[i].toLowerCase().trim()
+      }));
+
       const payload = {
         fullName: formData.fullName,
         username: formData.username.toLowerCase().trim(),
         password: formData.password,
         fitnessGoal: formData.goal,
         age: Number(formData.age),
-        weightKg: Number(formData.weight),
-        heightCm: Number(formData.height),
+        // Ensure numbers are sent as numbers or null, not empty strings
+        weightKg: formData.weight ? Number(formData.weight) : null,
+        heightCm: formData.height ? Number(formData.height) : null,
         dob: formData.birthday,
-        securityQuestions: formData.securityQuestions,
-        securityAnswers: formData.securityAnswers.map((a) => a.toLowerCase().trim()),
+        securityQuestions: securityMapped,
       };
 
       const res = await axios.post("/auth/register", payload);
@@ -163,7 +172,7 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="max-w-2xl w-full bg-white rounded-5xl shadow-xl p-8 border border-slate-100">
+      <div className="max-w-2xl w-full bg-white rounded-[3rem] shadow-xl p-8 border border-slate-100">
         <button
           onClick={() => navigate("/login")}
           className="flex items-center gap-2 text-slate-400 hover:text-indigo-600 mb-6 font-bold"
@@ -211,20 +220,20 @@ export default function Register() {
           </div>
 
           {/* THREE SECURITY QUESTIONS */}
-          <div className="md:col-span-2 grid grid-cols-1 gap-4">
+          <div className="md:col-span-2 space-y-4">
+            <p className="text-sm font-bold text-slate-700 ml-1">Security Questions (Recovery)</p>
             {formData.securityQuestions.map((q, i) => (
-              <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="relative">
                   <HelpCircle className="absolute left-4 top-4 text-slate-400" size={18} />
                   <select
                     value={q}
                     onChange={(e) => handleQuestionChange(i, e.target.value)}
-                    className="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl outline-none"
+                    className="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl outline-none text-sm"
                     required
                   >
-                    <option value="">Select Security Question</option>
-                    {QUESTION_OPTIONS.filter(opt => !formData.securityQuestions.includes(opt) || formData.securityQuestions[i] === opt)
-                      .map((opt) => (
+                    <option value="">Select Question {i + 1}</option>
+                    {QUESTION_OPTIONS.map((opt) => (
                         <option key={opt} value={opt}>{opt}</option>
                       ))}
                   </select>
@@ -236,8 +245,8 @@ export default function Register() {
                     type="text"
                     value={formData.securityAnswers[i]}
                     onChange={(e) => handleAnswerChange(i, e.target.value)}
-                    placeholder={`Answer for question ${i + 1}`}
-                    className="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl outline-none"
+                    placeholder={`Answer ${i + 1}`}
+                    className="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl outline-none text-sm"
                     required
                   />
                 </div>

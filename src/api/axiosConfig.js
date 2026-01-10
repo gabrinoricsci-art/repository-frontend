@@ -1,10 +1,17 @@
-// frontend/src/api/axiosConfig.js
 import axios from "axios";
 
 /**
- * API base URL - points to Render backend
+ * API base URL logic:
+ * 1. Checks VITE_API_URL from .env
+ * 2. If it exists, we ensure it ends with /api to match server.js routes
+ * 3. Fallback to your Render link with the /api prefix for production
  */
-const baseURL = "https://repository-9v5a.onrender.com";
+const envURL = import.meta.env.VITE_API_URL;
+const fallbackURL = "https://fit-track-1pd0.onrender.com/api";
+
+const baseURL = envURL 
+  ? (envURL.endsWith('/api') ? envURL : `${envURL}/api`) 
+  : fallbackURL;
 
 const instance = axios.create({
   baseURL,
@@ -32,17 +39,24 @@ instance.interceptors.request.use(
 instance.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Better handling for common API errors
+    // Handling Render "Spin-up" time or connection issues
     if (error.message === "Network Error" && !error.response) {
       console.error(
-        "Network Error: Backend server is likely not running or the proxy is misconfigured."
+        "Network Error: The Render backend might be 'sleeping' (standard for Free Tier) or CORS is blocking the request."
       );
     }
     
-    // Log unauthorized errors (401) for easier debugging
+    // Handling Token Expiration or Unauthorized access
     if (error.response?.status === 401) {
-      console.warn("Unauthorized request - token may be expired or missing.");
-      // Optional: localStorage.removeItem("token");
+      console.warn("Unauthorized: Session expired or invalid token.");
+      // Optional: Logic to log out user and redirect to login
+      // localStorage.removeItem("token");
+      // window.location.href = "/login";
+    }
+
+    // Handle 404s (Route not found on backend)
+    if (error.response?.status === 404) {
+      console.error(`API Route Not Found: ${error.config.url}`);
     }
 
     return Promise.reject(error);
